@@ -308,12 +308,21 @@ func (s *recordingProjectService) ListAll(int) (string, error) { return "", nil 
 func (s *recordingProjectService) ListAllWithOutput(int, format.Verbosity, format.OutputType) (string, error) {
 	return "", nil
 }
+func (s *recordingProjectService) ListAllWithStatusOutput(int, string, format.Verbosity, format.OutputType) (string, error) {
+	return "", nil
+}
 func (s *recordingProjectService) ListByTeam(string, int) (string, error) { return "", nil }
 func (s *recordingProjectService) ListByTeamWithOutput(string, int, format.Verbosity, format.OutputType) (string, error) {
 	return "", nil
 }
+func (s *recordingProjectService) ListByTeamWithStatusOutput(string, int, string, format.Verbosity, format.OutputType) (string, error) {
+	return "", nil
+}
 func (s *recordingProjectService) ListUserProjects(int) (string, error) { return "", nil }
 func (s *recordingProjectService) ListUserProjectsWithOutput(int, format.Verbosity, format.OutputType) (string, error) {
+	return "", nil
+}
+func (s *recordingProjectService) ListUserProjectsWithStatusOutput(int, string, format.Verbosity, format.OutputType) (string, error) {
 	return "", nil
 }
 func (s *recordingProjectService) Create(input *service.CreateProjectInput) (string, error) {
