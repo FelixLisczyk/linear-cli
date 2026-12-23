@@ -56,18 +56,20 @@ type IssueFullDTO struct {
 	Comments []CommentDTO `json:"comments"`
 }
 
-// IssueDetailedDTO contains complete issue details with truncated comments (~500 tokens)
+// IssueDetailedDTO contains complete issue details with a reduced set of comment
+// fields. Comment bodies are complete: JSON never shortens field values.
 type IssueDetailedDTO struct {
 	issueBaseFields
 	Comments []CommentSummaryDTO `json:"comments"`
 }
 
-// CommentSummaryDTO is a comment with a truncated body for the detailed view
+// CommentSummaryDTO is a comment with its raw body for the detailed view
 type CommentSummaryDTO struct {
-	ID        string   `json:"id"`
-	Body      string   `json:"body"`
-	User      *UserDTO `json:"user"`
-	CreatedAt string   `json:"createdAt"`
+	ID        string         `json:"id"`
+	Body      string         `json:"body"`
+	User      *UserDTO       `json:"user"`
+	Parent    *CommentRefDTO `json:"parent"`
+	CreatedAt string         `json:"createdAt"`
 }
 
 // --- Cycle DTOs ---
@@ -225,6 +227,39 @@ type AttachmentDTO struct {
 	Subtitle   string `json:"subtitle,omitempty"`
 	SourceType string `json:"sourceType"`
 	CreatedAt  string `json:"createdAt"`
+}
+
+// DocumentDTO represents a document
+type DocumentDTO struct {
+	ID         string         `json:"id"`
+	SlugID     string         `json:"slugId"`
+	Title      string         `json:"title"`
+	URL        string         `json:"url"`
+	Content    string         `json:"content,omitempty"`
+	Icon       string         `json:"icon,omitempty"`
+	Color      string         `json:"color,omitempty"`
+	CreatedAt  string         `json:"createdAt"`
+	UpdatedAt  string         `json:"updatedAt"`
+	ArchivedAt *string        `json:"archivedAt,omitempty"`
+	Creator    *UserRefDTO    `json:"creator,omitempty"`
+	UpdatedBy  *UserRefDTO    `json:"updatedBy,omitempty"`
+	Project    *ProjectRefDTO `json:"project,omitempty"`
+	Issue      *IssueRefDTO   `json:"issue,omitempty"`
+	Team       *TeamRefDTO    `json:"team,omitempty"`
+}
+
+// UserRefDTO is a minimal user reference
+type UserRefDTO struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	DisplayName string `json:"displayName,omitempty"`
+}
+
+// TeamRefDTO is a minimal team reference with ID
+type TeamRefDTO struct {
+	ID   string `json:"id"`
+	Key  string `json:"key"`
+	Name string `json:"name"`
 }
 
 // CommentRefDTO is a minimal comment reference
@@ -403,7 +438,9 @@ func IssueToFullDTO(issue *core.Issue) IssueFullDTO {
 					ID:   comment.User.ID,
 					Name: comment.User.Name,
 				},
+				Parent:    commentParentToDTO(comment.Parent),
 				CreatedAt: comment.CreatedAt,
+				UpdatedAt: comment.UpdatedAt,
 			})
 		}
 	}
@@ -411,7 +448,7 @@ func IssueToFullDTO(issue *core.Issue) IssueFullDTO {
 	return dto
 }
 
-// IssueToDetailedDTO converts an issue to detailed DTO (truncated comments)
+// IssueToDetailedDTO converts an issue to detailed DTO
 func IssueToDetailedDTO(issue *core.Issue) IssueDetailedDTO {
 	dto := IssueDetailedDTO{issueBaseFields: populateIssueBase(issue)}
 
@@ -421,11 +458,12 @@ func IssueToDetailedDTO(issue *core.Issue) IssueDetailedDTO {
 		for _, comment := range issue.Comments.Nodes {
 			dto.Comments = append(dto.Comments, CommentSummaryDTO{
 				ID:   comment.ID,
-				Body: truncate(cleanDescription(comment.Body), 200),
+				Body: comment.Body,
 				User: &UserDTO{
 					ID:   comment.User.ID,
 					Name: comment.User.Name,
 				},
+				Parent:    commentParentToDTO(comment.Parent),
 				CreatedAt: comment.CreatedAt,
 			})
 		}
@@ -592,6 +630,40 @@ func AttachmentToDTO(att *core.Attachment) AttachmentDTO {
 	}
 }
 
+// DocumentToDTO converts a document to DTO. Content is included only when requested.
+func DocumentToDTO(doc *core.Document, includeContent bool) DocumentDTO {
+	dto := DocumentDTO{
+		ID:         doc.ID,
+		SlugID:     doc.SlugID,
+		Title:      doc.Title,
+		URL:        doc.URL,
+		Icon:       doc.Icon,
+		Color:      doc.Color,
+		CreatedAt:  doc.CreatedAt,
+		UpdatedAt:  doc.UpdatedAt,
+		ArchivedAt: doc.ArchivedAt,
+	}
+	if includeContent {
+		dto.Content = doc.Content
+	}
+	if doc.Creator != nil {
+		dto.Creator = &UserRefDTO{ID: doc.Creator.ID, Name: doc.Creator.Name, DisplayName: doc.Creator.DisplayName}
+	}
+	if doc.UpdatedBy != nil {
+		dto.UpdatedBy = &UserRefDTO{ID: doc.UpdatedBy.ID, Name: doc.UpdatedBy.Name, DisplayName: doc.UpdatedBy.DisplayName}
+	}
+	if doc.Project != nil {
+		dto.Project = &ProjectRefDTO{ID: doc.Project.ID, Name: doc.Project.Name}
+	}
+	if doc.Issue != nil {
+		dto.Issue = &IssueRefDTO{Identifier: doc.Issue.Identifier, Title: doc.Issue.Title}
+	}
+	if doc.Team != nil {
+		dto.Team = &TeamRefDTO{ID: doc.Team.ID, Key: doc.Team.Key, Name: doc.Team.Name}
+	}
+	return dto
+}
+
 // CommentToDTO converts a comment to DTO
 func CommentToDTO(comment *core.Comment) CommentDTO {
 	dto := CommentDTO{
@@ -615,11 +687,16 @@ func CommentToDTO(comment *core.Comment) CommentDTO {
 		}
 	}
 
-	if comment.Parent != nil {
-		dto.Parent = &CommentRefDTO{
-			ID: comment.Parent.ID,
-		}
-	}
+	dto.Parent = commentParentToDTO(comment.Parent)
 
 	return dto
+}
+
+// commentParentToDTO converts a reply's parent reference, or returns nil for a
+// top-level comment
+func commentParentToDTO(parent *core.CommentParent) *CommentRefDTO {
+	if parent == nil {
+		return nil
+	}
+	return &CommentRefDTO{ID: parent.ID}
 }

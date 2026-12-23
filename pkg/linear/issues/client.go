@@ -289,6 +289,13 @@ func (ic *Client) GetIssue(issueID string) (*core.Issue, error) {
 							name
 							email
 						}
+						parent {
+							id
+						}
+					}
+					pageInfo {
+						hasNextPage
+						endCursor
 					}
 				}
 			}
@@ -455,6 +462,13 @@ func (ic *Client) getIssueWithProjectContextInternal(issueID string) (*core.Issu
 							name
 							email
 						}
+						parent {
+							id
+						}
+					}
+					pageInfo {
+						hasNextPage
+						endCursor
 					}
 				}
 			}
@@ -614,6 +628,13 @@ func (ic *Client) getIssueWithParentContextInternal(issueID string) (*core.Issue
 							name
 							email
 						}
+						parent {
+							id
+						}
+					}
+					pageInfo {
+						hasNextPage
+						endCursor
 					}
 				}
 			}

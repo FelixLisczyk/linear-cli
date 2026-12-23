@@ -227,9 +227,18 @@ type AttachmentConnection struct {
 	Nodes []Attachment `json:"nodes,omitempty"`
 }
 
-// CommentConnection represents a paginated collection of comments
+// CommentConnection represents a paginated collection of comments.
+// Issue queries return only the first page. PageInfo tells whether more exist;
+// comments.Client.LoadAllComments fetches them.
 type CommentConnection struct {
-	Nodes []Comment `json:"nodes,omitempty"`
+	Nodes    []Comment `json:"nodes,omitempty"`
+	PageInfo *PageInfo `json:"pageInfo,omitempty"`
+}
+
+// PageInfo describes whether a GraphQL connection has more pages
+type PageInfo struct {
+	HasNextPage bool   `json:"hasNextPage"`
+	EndCursor   string `json:"endCursor"`
 }
 
 // IssueMinimal represents a minimal issue with only essential fields (~50 tokens)
@@ -359,6 +368,25 @@ type Attachment struct {
 	GroupBySource    bool                   `json:"groupBySource"`
 	Issue            *Issue                 `json:"issue,omitempty"`           // Parent issue
 	OriginalIssue    *Issue                 `json:"originalIssue,omitempty"`   // If moved/copied
+}
+
+// Document represents a Linear document attached to a project, issue, or team
+type Document struct {
+	ID         string   `json:"id"`
+	SlugID     string   `json:"slugId"`
+	Title      string   `json:"title"`
+	Content    string   `json:"content,omitempty"` // Markdown body (omitted in list queries)
+	Icon       string   `json:"icon,omitempty"`
+	Color      string   `json:"color,omitempty"`
+	URL        string   `json:"url"`
+	CreatedAt  string   `json:"createdAt"`
+	UpdatedAt  string   `json:"updatedAt"`
+	ArchivedAt *string  `json:"archivedAt,omitempty"`
+	Creator    *User    `json:"creator,omitempty"`
+	UpdatedBy  *User    `json:"updatedBy,omitempty"`
+	Project    *Project `json:"project,omitempty"` // Parent project (if any)
+	Issue      *Issue   `json:"issue,omitempty"`   // Parent issue (if any)
+	Team       *Team    `json:"team,omitempty"`    // Parent team (if any)
 }
 
 // ExternalUser represents a user from external systems (like Slack)
